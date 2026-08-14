@@ -1,18 +1,34 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 
 namespace ReWindows
 {
     public static class RegistryHelper
     {
+        private static (RegistryKey Base, string SubKey)? Resolve(string path)
+        {
+            int sep = path.IndexOf('\\');
+            if (sep <= 0) return null;
+
+            string root = path[..sep];
+            string subKey = path[(sep + 1)..];
+
+            RegistryKey? baseKey = root switch
+            {
+                "HKEY_LOCAL_MACHINE" => Registry.LocalMachine,
+                "HKEY_CURRENT_USER"  => Registry.CurrentUser,
+                "HKEY_USERS"         => Registry.Users,
+                "HKEY_CLASSES_ROOT"  => Registry.ClassesRoot,
+                _                    => null,
+            };
+            return baseKey is null ? null : (baseKey, subKey);
+        }
+
         public static void SetDword(string path, string keyName, int value)
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
-
-                using var key = baseKey.CreateSubKey(subKey, true);
+                if (Resolve(path) is not { } r) return;
+                using var key = r.Base.CreateSubKey(r.SubKey, true);
                 key?.SetValue(keyName, value, RegistryValueKind.DWord);
             }
             catch { }
@@ -22,13 +38,9 @@ namespace ReWindows
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
-
-                using var key = baseKey.OpenSubKey(subKey);
-                var val = key?.GetValue(keyName);
-                return val is int i ? i : defaultValue;
+                if (Resolve(path) is not { } r) return defaultValue;
+                using var key = r.Base.OpenSubKey(r.SubKey);
+                return key?.GetValue(keyName) is int i ? i : defaultValue;
             }
             catch { return defaultValue; }
         }
@@ -37,13 +49,9 @@ namespace ReWindows
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
-
-                using var key = baseKey.OpenSubKey(subKey);
-                var val = key?.GetValue(keyName);
-                return val is int i ? i : null;
+                if (Resolve(path) is not { } r) return null;
+                using var key = r.Base.OpenSubKey(r.SubKey);
+                return key?.GetValue(keyName) is int i ? i : null;
             }
             catch { return null; }
         }
@@ -52,11 +60,8 @@ namespace ReWindows
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
-
-                using var key = baseKey.CreateSubKey(subKey, true);
+                if (Resolve(path) is not { } r) return;
+                using var key = r.Base.CreateSubKey(r.SubKey, true);
                 key?.SetValue(keyName, value, RegistryValueKind.String);
             }
             catch { }
@@ -66,13 +71,9 @@ namespace ReWindows
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
-
-                using var key = baseKey.OpenSubKey(subKey);
-                var val = key?.GetValue(keyName);
-                return val is string s ? s : defaultValue;
+                if (Resolve(path) is not { } r) return defaultValue;
+                using var key = r.Base.OpenSubKey(r.SubKey);
+                return key?.GetValue(keyName) is string s ? s : defaultValue;
             }
             catch { return defaultValue; }
         }
@@ -81,13 +82,9 @@ namespace ReWindows
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
-
-                using var key = baseKey.OpenSubKey(subKey);
-                var val = key?.GetValue(keyName);
-                return val is string s ? s : null;
+                if (Resolve(path) is not { } r) return null;
+                using var key = r.Base.OpenSubKey(r.SubKey);
+                return key?.GetValue(keyName) is string s ? s : null;
             }
             catch { return null; }
         }
@@ -96,11 +93,8 @@ namespace ReWindows
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
-
-                using var key = baseKey.OpenSubKey(subKey);
+                if (Resolve(path) is not { } r) return false;
+                using var key = r.Base.OpenSubKey(r.SubKey);
                 return key is not null;
             }
             catch { return false; }
@@ -110,11 +104,8 @@ namespace ReWindows
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
-
-                using var key = baseKey.CreateSubKey(subKey, true);
+                if (Resolve(path) is not { } r) return;
+                using var key = r.Base.CreateSubKey(r.SubKey, true);
             }
             catch { }
         }
@@ -123,11 +114,19 @@ namespace ReWindows
         {
             try
             {
-                string root = path.Split('\\')[0];
-                string subKey = path[(root.Length + 1)..];
-                RegistryKey baseKey = root == "HKEY_LOCAL_MACHINE" ? Registry.LocalMachine : Registry.CurrentUser;
+                if (Resolve(path) is not { } r) return;
+                r.Base.DeleteSubKeyTree(r.SubKey, false);
+            }
+            catch { }
+        }
 
-                baseKey.DeleteSubKeyTree(subKey, false);
+        public static void DeleteValue(string path, string keyName)
+        {
+            try
+            {
+                if (Resolve(path) is not { } r) return;
+                using var key = r.Base.OpenSubKey(r.SubKey, true);
+                key?.DeleteValue(keyName, false);
             }
             catch { }
         }

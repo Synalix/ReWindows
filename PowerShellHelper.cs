@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
@@ -19,6 +20,20 @@ namespace ReWindows
             return result.Success && !string.IsNullOrWhiteSpace(result.StandardOutput);
         }
 
+        public static HashSet<string> GetInstalledAppNames()
+        {
+            var result = RunPowerShell("Get-AppxPackage | Select-Object -ExpandProperty Name", timeoutMs: 60000);
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!result.Success) return names;
+
+            foreach (var line in result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var trimmed = line.Trim();
+                if (trimmed.Length > 0) names.Add(trimmed);
+            }
+            return names;
+        }
+
         public static CommandResult RemoveApp(string packageName)
         {
             return RunPowerShell($"Get-AppxPackage -Name '{EscapePowerShellLiteral(packageName)}' | Remove-AppxPackage");
@@ -35,9 +50,9 @@ namespace ReWindows
             return RunProcess("winget", $"install --id \"{EscapeProcessArgument(winGetId)}\" --source {wingetSource} --exact --silent --accept-source-agreements --accept-package-agreements");
         }
 
-        private static CommandResult RunPowerShell(string command)
+        private static CommandResult RunPowerShell(string command, int timeoutMs = 30000)
         {
-            return RunProcess("powershell.exe", $"-NoProfile -NonInteractive -Command \"{command}\"");
+            return RunProcess("powershell.exe", $"-NoProfile -NonInteractive -Command \"{command}\"", timeoutMs);
         }
 
         private static CommandResult RunProcess(string fileName, string arguments, int timeoutMs = 30000)

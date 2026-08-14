@@ -112,9 +112,20 @@ namespace ReWindows.ViewModels
                     CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1) == 0 },
 
                 new Tweak { Id = "gamebar", Name = "Disable Game Bar", Description = "Stops the Xbox Game Bar from running in the background.", Category = "Performance", Safety = TweakSafety.Safe,
-                    RunAction    = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0),
-                    RevertAction = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 1),
-                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 1) == 0 },
+                    RunAction    = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\System\GameConfigStore", "GameDVR_Enabled", 0);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0);
+                    },
+                    RevertAction = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 1);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\System\GameConfigStore", "GameDVR_Enabled", 1);
+                        RegistryHelper.DeleteValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR");
+                    },
+                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 1) == 0 &&
+                                       RegistryHelper.GetDword(@"HKEY_CURRENT_USER\System\GameConfigStore", "GameDVR_Enabled", 1) == 0 },
 
                 new Tweak { Id = "extensions", Name = "Show File Extensions", Description = "Forces File Explorer to show extensions like .exe or .txt.", Category = "System", Safety = TweakSafety.Safe,
                     RunAction    = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 0),
@@ -122,9 +133,20 @@ namespace ReWindows.ViewModels
                     CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 1) == 0 },
 
                 new Tweak { Id = "bing", Name = "Disable Bing in Start", Description = "Removes web search results from the Start menu.", Category = "System", Safety = TweakSafety.Moderate,
-                    RunAction    = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1),
-                    RevertAction = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 0),
-                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 0) == 1 },
+                    RunAction    = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "CortanaConsent", 0);
+                    },
+                    RevertAction = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 0);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 1);
+                        RegistryHelper.DeleteValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "CortanaConsent");
+                    },
+                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 0) == 1 &&
+                                       RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 1) == 0 },
 
                 new Tweak { Id = "cortana", Name = "Disable Cortana", Description = "Prevents Cortana from running in the background.", Category = "Privacy", Safety = TweakSafety.Safe,
                     RunAction    = () => RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Search", "AllowCortana", 0),
@@ -132,19 +154,49 @@ namespace ReWindows.ViewModels
                     CheckAction  = () => RegistryHelper.GetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Windows Search", "AllowCortana", 1) == 0 },
 
                 new Tweak { Id = "activityhistory", Name = "Disable Activity History", Description = "Stops Windows from tracking apps and files you open.", Category = "Privacy", Safety = TweakSafety.Safe,
-                    RunAction    = () => RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 0),
-                    RevertAction = () => RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 1),
-                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 1) == 0 },
+                    RunAction    = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 0);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "UploadUserActivities", 0);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed", 0);
+                    },
+                    RevertAction = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 1);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "UploadUserActivities", 1);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed", 1);
+                    },
+                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 1) == 0 &&
+                                       RegistryHelper.GetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "UploadUserActivities", 1) == 0 &&
+                                       RegistryHelper.GetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed", 1) == 0 },
 
                 new Tweak { Id = "locationtracking", Name = "Disable Location Tracking", Description = "Prevents Windows from tracking your device location.", Category = "Privacy", Safety = TweakSafety.Safe,
-                    RunAction    = () => RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Deny"),
-                    RevertAction = () => RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Allow"),
-                    CheckAction  = () => RegistryHelper.GetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Allow") == "Deny" },
+                    RunAction    = () =>
+                    {
+                        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Deny");
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Deny");
+                    },
+                    RevertAction = () =>
+                    {
+                        RegistryHelper.SetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Allow");
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Allow");
+                    },
+                    CheckAction  = () => RegistryHelper.GetString(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Allow") == "Deny" &&
+                                       RegistryHelper.GetString(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Allow") == "Deny" },
 
                 new Tweak { Id = "feedbackfrequency", Name = "Disable Feedback Requests", Description = "Stops Windows from asking for diagnostic feedback.", Category = "Privacy", Safety = TweakSafety.Safe,
-                    RunAction    = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0),
-                    RevertAction = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 1),
-                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 1) == 0 },
+                    RunAction    = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod", 0);
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "PeriodInNanoSeconds", 0);
+                    },
+                    RevertAction = () =>
+                    {
+                        RegistryHelper.DeleteValue(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod");
+                        RegistryHelper.DeleteValue(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "PeriodInNanoSeconds");
+                    },
+                    CheckAction  = () => RegistryHelper.GetDwordOrNull(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "NumberOfSIUFInPeriod") == 0 &&
+                                       RegistryHelper.GetDwordOrNull(@"HKEY_CURRENT_USER\Software\Microsoft\Siuf\Rules", "PeriodInNanoSeconds") == 0 },
 
                 new Tweak { Id = "animationsoff", Name = "Disable Animations", Description = "Turns off window animations for a snappier feel.", Category = "Performance", Safety = TweakSafety.Safe,
                     RunAction    = () => RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Desktop\WindowMetrics", "MinAnimate", "0"),
@@ -153,8 +205,8 @@ namespace ReWindows.ViewModels
 
                 new Tweak { Id = "startupdelay", Name = "Disable Startup Delay", Description = "Lets startup apps launch immediately instead of waiting for Windows to settle.", Category = "Performance", Safety = TweakSafety.Safe,
                     RunAction    = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0),
-                    RevertAction = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 1),
-                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 1) == 0 },
+                    RevertAction = () => RegistryHelper.DeleteValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec"),
+                    CheckAction  = () => RegistryHelper.GetDwordOrNull(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec") == 0 },
 
                 new Tweak { Id = "vbs", Name = "Disable VBS", Description = "Turns off virtualization-based security for lower overhead on supported PCs.", Category = "Performance", Safety = TweakSafety.Dangerous,
                     RunAction    = () => RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity", 0),
@@ -317,10 +369,19 @@ namespace ReWindows.ViewModels
                     RevertAction = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun", 145),
                     CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "NoDriveTypeAutoRun", 145) == 255 },
 
-                new Tweak { Id = "numlock", Name = "NumLock on at Startup", Description = "Enables NumLock automatically when Windows starts.", Category = "System", Safety = TweakSafety.Safe,
-                    RunAction    = () => RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Keyboard", "InitialKeyboardIndicators", "2"),
-                    RevertAction = () => RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Keyboard", "InitialKeyboardIndicators", "0"),
-                    CheckAction  = () => RegistryHelper.GetString(@"HKEY_CURRENT_USER\Control Panel\Keyboard", "InitialKeyboardIndicators", "0") == "2" },
+                new Tweak { Id = "numlock", Name = "NumLock on at Startup", Description = "Enables NumLock automatically at the login screen and after sign-in.", Category = "System", Safety = TweakSafety.Safe,
+                    RunAction    = () =>
+                    {
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Keyboard", "InitialKeyboardIndicators", "2");
+                        RegistryHelper.SetString(@"HKEY_USERS\.DEFAULT\Control Panel\Keyboard", "InitialKeyboardIndicators", "2147483650");
+                    },
+                    RevertAction = () =>
+                    {
+                        RegistryHelper.SetString(@"HKEY_CURRENT_USER\Control Panel\Keyboard", "InitialKeyboardIndicators", "0");
+                        RegistryHelper.SetString(@"HKEY_USERS\.DEFAULT\Control Panel\Keyboard", "InitialKeyboardIndicators", "2147483648");
+                    },
+                    CheckAction  = () => RegistryHelper.GetString(@"HKEY_CURRENT_USER\Control Panel\Keyboard", "InitialKeyboardIndicators", "0") == "2" &&
+                                       RegistryHelper.GetString(@"HKEY_USERS\.DEFAULT\Control Panel\Keyboard", "InitialKeyboardIndicators", "") == "2147483650" },
 
                 new Tweak { Id = "noautoreboot", Name = "Prevent Update Auto-Reboot", Description = "Stops Windows from automatically restarting to apply updates while you are logged in.", Category = "System", Safety = TweakSafety.Safe,
                     RunAction    = () => RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers", 1),
@@ -328,9 +389,18 @@ namespace ReWindows.ViewModels
                     CheckAction  = () => RegistryHelper.GetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoRebootWithLoggedOnUsers", 0) == 1 },
 
                 new Tweak { Id = "backgroundapps", Name = "Disable Background Apps", Description = "Prevents UWP apps from running or updating in the background.", Category = "Privacy", Safety = TweakSafety.Safe,
-                    RunAction    = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1),
-                    RevertAction = () => RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 0),
-                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 0) == 1 },
+                    RunAction    = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1);
+                        RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground", 2);
+                    },
+                    RevertAction = () =>
+                    {
+                        RegistryHelper.SetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 0);
+                        RegistryHelper.DeleteValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground");
+                    },
+                    CheckAction  = () => RegistryHelper.GetDword(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 0) == 1 ||
+                                       RegistryHelper.GetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground", 0) == 2 },
 
                 new Tweak { Id = "remoteassistance", Name = "Disable Remote Assistance", Description = "Prevents others from connecting to your PC via Windows Remote Assistance.", Category = "Privacy", Safety = TweakSafety.Safe,
                     RunAction    = () => RegistryHelper.SetDword(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Remote Assistance", "fAllowToGetHelp", 0),
@@ -415,7 +485,7 @@ namespace ReWindows.ViewModels
                     CheckAction  = () => RegistryHelper.GetDword(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "ExcludeWUDriversInQualityUpdate", 0) == 1 },
             };
 
-            foreach (var tweak in tweaks)
+            foreach (var tweak in tweaks.OrderBy(t => t.Name))
                 AllTweaks.Add(tweak);
         }
 
@@ -423,11 +493,6 @@ namespace ReWindows.ViewModels
         {
             foreach (var tweak in AllTweaks)
                 tweak.IsApplied = tweak.CheckAction?.Invoke() ?? false;
-
-            var sorted = AllTweaks.OrderBy(t => t.Name).ToList();
-            AllTweaks.Clear();
-            foreach (var tweak in sorted)
-                AllTweaks.Add(tweak);
         }
 
         private void InitializeApps()
@@ -461,8 +526,9 @@ namespace ReWindows.ViewModels
 
         private void RefreshAppStates()
         {
+            var installed = PowerShellHelper.GetInstalledAppNames();
             foreach (var app in AllApps)
-                app.IsInstalled = PowerShellHelper.IsAppInstalled(app.PackageName);
+                app.IsInstalled = installed.Contains(app.PackageName);
         }
 
         [RelayCommand]
@@ -578,7 +644,7 @@ namespace ReWindows.ViewModels
                 .TryShow();
         }
 
-private async void ExecuteRevert(List<Tweak> tweaks)
+        private async void ExecuteRevert(List<Tweak> tweaks)
         {
             var failed = new List<string>();
 
