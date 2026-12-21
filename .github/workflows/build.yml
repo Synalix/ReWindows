@@ -1,0 +1,23 @@
+# Checks that every push and pull request builds without warnings.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build (Debug)
+        run: dotnet build ReWindows.csproj -c Debug --nologo -warnaserror
+
+      - name: Build (Release)
+        run: dotnet build ReWindows.csproj -c Release --nologo -warnaserror

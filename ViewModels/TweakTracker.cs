@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text.Json;
 
@@ -8,6 +8,10 @@ namespace ReWindows.ViewModels
     {
         public bool IsDarkMode { get; set; } = true;
         public string BackgroundStyle { get; set; } = "Gradient";
+        public bool SoftGradient { get; set; }
+        public bool AnimatedBackground { get; set; } = false;
+        public bool CreateRestorePoint { get; set; } = true;
+        public bool CheckForUpdates { get; set; } = true;
     }
 
     public static class TweakTracker
@@ -23,7 +27,10 @@ namespace ReWindows.ViewModels
             try
             {
                 Directory.CreateDirectory(FolderPath);
-                File.WriteAllText(SettingsFile, JsonSerializer.Serialize(settings));
+                // Write to a temp file and swap it in, so a crash mid-write can never leave half a settings file.
+                string temp = SettingsFile + ".tmp";
+                File.WriteAllText(temp, JsonSerializer.Serialize(settings));
+                File.Move(temp, SettingsFile, overwrite: true);
             }
             catch { }
         }

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace ReWindows.ViewModels
 {
@@ -16,5 +16,6 @@ namespace ReWindows.ViewModels
 
         [ObservableProperty] private bool _isChecked;
         [ObservableProperty] private bool _isInstalled;
+        [ObservableProperty] private bool _isVisible = true;
     }
 }

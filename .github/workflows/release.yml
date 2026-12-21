@@ -1,0 +1,72 @@
+# Builds and publishes a release when a tag like v1.2.3 is pushed.
+# The tag must match <InformationalVersion> in ReWindows.csproj.
+# The in-app updater downloads the .exe asset and checks the SHA-256 GitHub shows for it,
+# so no separate checksum file is published.
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check tag matches version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $m = Select-String -Path ReWindows.csproj -Pattern '<InformationalVersion>([^<]+)</InformationalVersion>'
+          $ver = $m.Matches[0].Groups[1].Value
+          if ($ver -ne $tag) { throw "Tag v$tag does not match InformationalVersion $ver" }
+
+      - name: Publish
+        run: dotnet publish ReWindows.csproj -c Release --nologo -o publish
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item publish/ReWindows.exe dist/
+          if ((Get-Item dist/ReWindows.exe).Length -lt 10MB) { throw "ReWindows.exe looks too small to be self-contained" }
+
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -Pattern "^## \[?v?$([regex]::Escape($v))\]?" | Select-Object -First 1).LineNumber
+          if ($start) {
+            $rest = $lines[$start..($lines.Count - 1)]
+            $end = ($rest | Select-String -Pattern '^## ' | Select-Object -First 1).LineNumber
+            $notes = if ($end) { $rest[0..($end - 2)] } else { $rest }
+          } else { $notes = @("See the commit history for changes.") }
+          $prev = git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>$null
+          $footer = @(
+            "",
+            "---",
+            "",
+            "**Download** ``ReWindows.exe`` below and run it. No installer needed. Windows SmartScreen may warn about an unsigned app: click **More info**, then **Run anyway**. GitHub shows the SHA-256 next to the file.",
+            "",
+            "Already on a recent version? ReWindows will offer this update by itself."
+          )
+          if ($prev) { $footer += @("", "**Full changelog:** https://github.com/${{ github.repository }}/compare/$prev...${{ github.ref_name }}") }
+          ($notes + $footer) | Set-Content notes.md
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" dist/ReWindows.exe --title "ReWindows ${{ github.ref_name }}" --notes-file notes.md

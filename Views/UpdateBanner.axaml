@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ReWindows.ViewModels"
+             x:Class="ReWindows.Views.UpdateBanner"
+             x:DataType="vm:MainWindowViewModel">
+    <Border IsVisible="{Binding Updates.IsVisible}" Margin="32,16,32,0" Padding="16,10" CornerRadius="10"
+            Background="#262E6BFF" BorderBrush="#802E6BFF" BorderThickness="1">
+        <Grid ColumnDefinitions="Auto,*,Auto" MinHeight="34">
+            <TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" FontSize="18" VerticalAlignment="Center" Margin="0,0,14,0"/>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                <TextBlock Text="{Binding Updates.Message}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <ProgressBar Value="{Binding Updates.Progress}" Maximum="100" Height="6"
+                             IsVisible="{Binding Updates.IsDownloading}"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="16,0,0,0" VerticalAlignment="Center">
+                <Button Classes="Flat" Content="Update" Command="{Binding Updates.DownloadCommand}" IsVisible="{Binding Updates.IsAvailable}"
+                        MinHeight="34" Padding="18,0" VerticalContentAlignment="Center"/>
+                <Button Classes="Flat" Content="Restart now" Command="{Binding Updates.RestartNowCommand}" IsVisible="{Binding Updates.IsReady}"
+                        MinHeight="34" Padding="18,0" VerticalContentAlignment="Center"/>
+                <Button Classes="Flat" Content="Retry" Command="{Binding Updates.DownloadCommand}" IsVisible="{Binding Updates.IsFailed}"
+                        MinHeight="34" Padding="18,0" VerticalContentAlignment="Center"/>
+                <Button Classes="Basic" Content="Later" Command="{Binding Updates.DismissCommand}"
+                        IsVisible="{Binding !Updates.IsDownloading}"
+                        MinHeight="34" Padding="14,0" VerticalContentAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

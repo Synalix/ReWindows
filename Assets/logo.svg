@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82FF"/>
+      <stop offset="52%" stop-color="#2E6BFF"/>
+      <stop offset="100%" stop-color="#6A4BFF"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="160" cy="110" r="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.32"/>
+      <stop offset="65%" stop-color="#2E6BFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="innerRim" x1="0" y1="24" x2="0" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0F1035" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="barAccent" x1="120" y1="0" x2="392" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DCEBFF"/>
+    </linearGradient>
+    <filter id="softDrop" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#141145" flood-opacity="0.26"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle container -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)"/>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#topGlow)"/>
+  <rect x="28" y="28" width="456" height="456" rx="108" fill="none" stroke="url(#innerRim)" stroke-width="8"/>
+
+  <!-- Minimal tuned window frame -->
+  <g filter="url(#softDrop)">
+    <!-- Outer window frame -->
+    <rect x="108" y="128" width="296" height="256" rx="44" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-width="26"/>
+
+    <!-- Title bar divider -->
+    <line x1="108" y1="202" x2="404" y2="202" stroke="#FFFFFF" stroke-width="20"/>
+
+    <!-- Minimal title bar indicator dot (single crisp pill/dot, clean at small sizes) -->
+    <circle cx="162" cy="166" r="11" fill="#FFFFFF"/>
+    <circle cx="200" cy="166" r="11" fill="#FFFFFF" fill-opacity="0.55"/>
+
+    <!-- Tuning slider 1 (active / right) -->
+    <rect x="160" y="256" width="192" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.38"/>
+    <rect x="160" y="256" width="122" height="18" rx="9" fill="url(#barAccent)"/>
+    <circle cx="294" cy="265" r="24" fill="#FFFFFF"/>
+
+    <!-- Tuning slider 2 (clean / left) -->
+    <rect x="160" y="320" width="192" height="18" rx="9" fill="#FFFFFF" fill-opacity="0.38"/>
+    <rect x="160" y="320" width="54" height="18" rx="9" fill="url(#barAccent)"/>
+    <circle cx="216" cy="329" r="24" fill="#FFFFFF"/>
+  </g>
+</svg>

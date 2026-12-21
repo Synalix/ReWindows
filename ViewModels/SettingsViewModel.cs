@@ -1,4 +1,4 @@
-﻿using Avalonia.Styling;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SukiUI;
@@ -16,12 +16,20 @@ namespace ReWindows.ViewModels
 
         [ObservableProperty] private bool _isDarkMode;
         [ObservableProperty] private SukiBackgroundStyle _backgroundStyle = SukiBackgroundStyle.Gradient;
+        [ObservableProperty] private bool _softGradient;
+        [ObservableProperty] private bool _animatedBackground;
+        [ObservableProperty] private bool _createRestorePoint = true;
+        [ObservableProperty] private bool _checkForUpdates = true;
 
         public SettingsViewModel()
         {
             var saved = TweakTracker.LoadSettings();
 
             _isDarkMode = saved.IsDarkMode;
+            _animatedBackground = saved.AnimatedBackground;
+            _createRestorePoint = saved.CreateRestorePoint;
+            _checkForUpdates = saved.CheckForUpdates;
+            _softGradient = saved.SoftGradient;
             _theme.ChangeBaseTheme(saved.IsDarkMode ? ThemeVariant.Dark : ThemeVariant.Light);
 
             if (Enum.TryParse<SukiBackgroundStyle>(saved.BackgroundStyle, out var style))
@@ -47,6 +55,26 @@ namespace ReWindows.ViewModels
             if (_ready) SaveSettings();
         }
 
+        partial void OnAnimatedBackgroundChanged(bool value)
+        {
+            if (_ready) SaveSettings();
+        }
+
+        partial void OnCreateRestorePointChanged(bool value)
+        {
+            if (_ready) SaveSettings();
+        }
+
+        partial void OnSoftGradientChanged(bool value)
+        {
+            if (_ready) SaveSettings();
+        }
+
+        partial void OnCheckForUpdatesChanged(bool value)
+        {
+            if (_ready) SaveSettings();
+        }
+
         [RelayCommand]
         private void SetBackground(SukiBackgroundStyle style) => BackgroundStyle = style;
 
@@ -55,7 +83,11 @@ namespace ReWindows.ViewModels
             TweakTracker.SaveSettings(new AppSettings
             {
                 IsDarkMode = IsDarkMode,
-                BackgroundStyle = BackgroundStyle.ToString()
+                BackgroundStyle = BackgroundStyle.ToString(),
+                AnimatedBackground = AnimatedBackground,
+                CreateRestorePoint = CreateRestorePoint,
+                CheckForUpdates = CheckForUpdates,
+                SoftGradient = SoftGradient
             });
         }
     }

@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 
 namespace ReWindows.ViewModels
@@ -15,6 +15,7 @@ namespace ReWindows.ViewModels
 
         [ObservableProperty] private bool _isChecked;
         [ObservableProperty] private bool _isApplied;
+        [ObservableProperty] private bool _isVisible = true;
 
         public Action? RunAction { get; set; }
         public Action? RevertAction { get; set; }

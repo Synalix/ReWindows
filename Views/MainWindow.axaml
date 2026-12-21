@@ -1,272 +1,414 @@
 <suki:SukiWindow xmlns="https://github.com/avaloniaui"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:suki="using:SukiUI.Controls"
-                 xmlns:sukiEnum="using:SukiUI.Enums"
                  xmlns:vm="using:ReWindows.ViewModels"
                  xmlns:local="using:ReWindows"
+                 xmlns:views="using:ReWindows.Views"
                  x:Class="ReWindows.Views.MainWindow"
                  x:DataType="vm:MainWindowViewModel"
                  Icon="/Assets/logo.ico"
                  Title="ReWindows"
-                 BackgroundAnimationEnabled="True"
+                 Width="1120" Height="740" MinWidth="720" MinHeight="520"
+                 WindowStartupLocation="CenterScreen"
+                 BackgroundAnimationEnabled="False"
                  IsMenuVisible="False">
 
     <suki:SukiWindow.Hosts>
         <suki:SukiDialogHost Manager="{Binding DialogManager}"/>
     </suki:SukiWindow.Hosts>
 
+    <suki:SukiWindow.Styles>
+        <!-- Small rounded label used for Safe / Applied / Installed badges. -->
+        <Style Selector="Border.chip">
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock.pageTitle">
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style Selector="TextBlock.pageSubtitle">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+        <Style Selector="TextBlock.groupTitle">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Opacity" Value="0.55"/>
+            <Setter Property="Margin" Value="4,10,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.rowName">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock.rowDescription">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Opacity" Value="0.65"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <!-- Pill used for the category filter. Own template: SukiUI's GigaChips draws a tick badge over the label. -->
+        <Style Selector="RadioButton.filter">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="Pill" CornerRadius="17" MinHeight="34" Padding="18,0"
+                            Background="#1A808080" BorderThickness="1" BorderBrush="#26808080">
+                        <ContentPresenter Content="{TemplateBinding Content}" FontSize="13" FontWeight="SemiBold"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.filter:pointerover /template/ Border#Pill">
+            <Setter Property="Background" Value="#2E808080"/>
+        </Style>
+        <Style Selector="RadioButton.filter:checked /template/ Border#Pill">
+            <Setter Property="Background" Value="#552E6BFF"/>
+            <Setter Property="BorderBrush" Value="#2E6BFF"/>
+        </Style>
+
+        <Style Selector="Button.link">
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Bottom action bar buttons: same height, content centred. -->
+        <Style Selector="Button.action">
+            <Setter Property="MinHeight" Value="40"/>
+            <Setter Property="MinWidth" Value="112"/>
+            <Setter Property="Padding" Value="22,0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </suki:SukiWindow.Styles>
 
     <suki:SukiWindow.Resources>
         <local:SafetyColorConverter x:Key="SafetyColorConverter"/>
-        
         <local:InstalledColorConverter x:Key="InstalledColorConverter"/>
         <local:InstalledTextConverter x:Key="InstalledTextConverter"/>
 
-        <DataTemplate x:Key="AppTemplate" x:DataType="vm:BloatApp">
-    <suki:GlassCard Margin="8" Width="240" Height="110">
-        <Grid RowDefinitions="Auto,*,Auto">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
-                <CheckBox Grid.Column="1" IsChecked="{Binding IsChecked}" VerticalAlignment="Center"/>
-            </Grid>
-            <TextBlock Grid.Row="1" Text="{Binding Description}" FontSize="10.5"
-                       TextWrapping="Wrap" Opacity="0.7" Margin="0,4,0,6"/>
-            <Border Grid.Row="2" CornerRadius="4" Padding="6,2" HorizontalAlignment="Left"
-                    Background="{Binding IsInstalled, Converter={StaticResource InstalledColorConverter}}">
-                <TextBlock FontSize="9" FontWeight="SemiBold" Foreground="White"
-                           Text="{Binding IsInstalled, Converter={StaticResource InstalledTextConverter}}"/>
-            </Border>
-        </Grid>
-    </suki:GlassCard>
-</DataTemplate>
+        <SolidColorBrush x:Key="AppliedFg" Color="#3fb97a"/>
+        <SolidColorBrush x:Key="AppliedBg" Color="#293fb97a"/>
 
-        <DataTemplate x:Key="TweakTemplate" x:DataType="vm:Tweak">
-    <suki:GlassCard Margin="8" Width="240" Height="120">
-        <Grid RowDefinitions="Auto,*,Auto">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
-                <CheckBox Grid.Column="1" IsChecked="{Binding IsChecked}" VerticalAlignment="Center"/>
-            </Grid>
-            <TextBlock Grid.Row="1" Text="{Binding Description}" FontSize="10.5"
-                       TextWrapping="Wrap" Opacity="0.7" Margin="0,4,0,6"/>
-            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
-                <Border CornerRadius="4" Padding="6,2"
-                        Background="{Binding Safety, Converter={StaticResource SafetyColorConverter}}">
-                    <TextBlock Text="{Binding Safety}" FontSize="9" FontWeight="SemiBold" Foreground="White"/>
-                </Border>
-                <Border CornerRadius="4" Padding="6,2"
-                        Background="#2a7a4f"
-                        IsVisible="{Binding IsApplied}">
-                    <TextBlock Text="Applied" FontSize="9" FontWeight="SemiBold" Foreground="White"/>
-                </Border>
-            </StackPanel>
-        </Grid>
-    </suki:GlassCard>
-</DataTemplate>
+        <!-- One selectable row per tweak. The whole row is the checkbox, so any click toggles it. -->
+        <DataTemplate x:Key="TweakRow" x:DataType="vm:Tweak">
+            <suki:GlassCard Margin="0,0,0,8" Padding="0" IsVisible="{Binding IsVisible}">
+                <Grid MinHeight="64">
+                    <!-- Invisible toggle covering the whole row, so a click anywhere ticks it. -->
+                    <ToggleButton IsChecked="{Binding IsChecked}" Opacity="0" Padding="0"
+                                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                    <Grid ColumnDefinitions="Auto,*,Auto" IsHitTestVisible="False" Margin="18,12,20,12">
+                        <CheckBox IsChecked="{Binding IsChecked}" IsHitTestVisible="False" Focusable="False"
+                                  MinWidth="0" Padding="0" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="rowName" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="rowDescription" Text="{Binding Description}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="20,0,0,0" VerticalAlignment="Center">
+                            <Border Classes="chip" Background="{StaticResource AppliedBg}" IsVisible="{Binding IsApplied}">
+                                <TextBlock Text="Applied" Foreground="{StaticResource AppliedFg}"/>
+                            </Border>
+                            <Border Classes="chip" Width="84"
+                                    Background="{Binding Safety, Converter={StaticResource SafetyColorConverter}, ConverterParameter=bg}">
+                                <TextBlock Text="{Binding Safety}" HorizontalAlignment="Center"
+                                           Foreground="{Binding Safety, Converter={StaticResource SafetyColorConverter}}"/>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </suki:GlassCard>
+        </DataTemplate>
+
+        <DataTemplate x:Key="AppRow" x:DataType="vm:BloatApp">
+            <suki:GlassCard Margin="0,0,0,8" Padding="0" IsVisible="{Binding IsVisible}">
+                <Grid MinHeight="64">
+                    <!-- Invisible toggle covering the whole row, so a click anywhere ticks it. -->
+                    <ToggleButton IsChecked="{Binding IsChecked}" Opacity="0" Padding="0"
+                                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                    <Grid ColumnDefinitions="Auto,*,Auto" IsHitTestVisible="False" Margin="18,12,20,12">
+                        <CheckBox IsChecked="{Binding IsChecked}" IsHitTestVisible="False" Focusable="False"
+                                  MinWidth="0" Padding="0" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Classes="rowName" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="rowDescription" Text="{Binding Description}"/>
+                        </StackPanel>
+                        <Border Grid.Column="2" Classes="chip" Width="116" Margin="20,0,0,0"
+                                Background="{Binding IsInstalled, Converter={StaticResource InstalledColorConverter}, ConverterParameter=bg}">
+                            <TextBlock HorizontalAlignment="Center"
+                                       Text="{Binding IsInstalled, Converter={StaticResource InstalledTextConverter}}"
+                                       Foreground="{Binding IsInstalled, Converter={StaticResource InstalledColorConverter}}"/>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </suki:GlassCard>
+        </DataTemplate>
     </suki:SukiWindow.Resources>
 
-    <suki:SukiSideMenu SelectedItem="{Binding SelectedPage}">
+    <suki:SukiSideMenu>
         <suki:SukiSideMenu.HeaderContent>
-            <StackPanel Margin="16,28,16,8" Spacing="10">
-                <TextBlock Text="ReWindows" FontSize="17" FontWeight="Bold" HorizontalAlignment="Center"/>
-                <TextBox Text="{Binding SearchText}" Watermark="Search..." Classes="RoundedOutline"/>
-                <DropDownButton Content="Selection" Classes="Flat" HorizontalAlignment="Stretch">
-                    <DropDownButton.Flyout>
-                        <MenuFlyout>
-                            <MenuItem Header="Select All"   Command="{Binding GlobalSelectCommand}" CommandParameter="All"/>
-                            <MenuItem Header="Deselect All" Command="{Binding GlobalSelectCommand}" CommandParameter="None"/>
-                            <MenuItem Header="Select Safe"  Command="{Binding GlobalSelectCommand}" CommandParameter="Safe"/>
-                        </MenuFlyout>
-                    </DropDownButton.Flyout>
-                </DropDownButton>
+            <StackPanel Margin="16,24,16,14" Spacing="2" HorizontalAlignment="Center">
+                <TextBlock Text="ReWindows" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center"/>
+                <TextBlock Text="Tune your Windows install" FontSize="11.5" Opacity="0.5" HorizontalAlignment="Center"/>
             </StackPanel>
         </suki:SukiSideMenu.HeaderContent>
 
         <suki:SukiSideMenu.Items>
 
-            <suki:SukiSideMenuItem Header="System Tweaks">
+            <!-- ============================== TWEAKS ============================== -->
+            <suki:SukiSideMenuItem Header="Tweaks">
                 <suki:SukiSideMenuItem.Icon>
-                    <TextBlock Text="&#xE770;" FontFamily="Segoe MDL2 Assets" FontSize="16"/>
+                    <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="20" Height="20" LineHeight="20" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </suki:SukiSideMenuItem.Icon>
                 <suki:SukiSideMenuItem.PageContent>
-                    <Grid RowDefinitions="Auto,*">
-                        <TextBlock Grid.Row="0" Text="System Optimization" FontSize="22" FontWeight="DemiBold" Margin="30,25,30,10"/>
-                        <ScrollViewer Grid.Row="1">
-                            <ItemsControl ItemsSource="{Binding SystemTweaks}" Margin="20,0,20,20">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <StaticResource ResourceKey="TweakTemplate"/>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                    <DockPanel>
+                    <views:UpdateBanner DockPanel.Dock="Top"/>
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+                        <Grid Grid.Row="0" Margin="32,28,32,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*" MinWidth="140" MaxWidth="280"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Classes="pageTitle" Text="Tweaks"/>
+                                <TextBlock Classes="pageSubtitle">
+                                    <Run Text="{Binding AppliedTweakCount}"/><Run Text=" of "/><Run Text="{Binding TotalTweakCount}"/><Run Text=" applied"/>
+                                </TextBlock>
+                            </StackPanel>
+                            <TextBox Grid.Column="2" VerticalAlignment="Center"
+                                     Text="{Binding SearchText}" PlaceholderText="Search"/>
+                        </Grid>
+
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="32,0,32,10">
+                            <WrapPanel ItemSpacing="6" LineSpacing="6" HorizontalAlignment="Left">
+                                <RadioButton Classes="filter" GroupName="TweakCategory" Content="All" IsChecked="True"
+                                             Command="{Binding SetCategoryCommand}" CommandParameter="All"/>
+                                <RadioButton Classes="filter" GroupName="TweakCategory" Content="Debloat"
+                                             Command="{Binding SetCategoryCommand}" CommandParameter="Debloat"/>
+                                <RadioButton Classes="filter" GroupName="TweakCategory" Content="Privacy"
+                                             Command="{Binding SetCategoryCommand}" CommandParameter="Privacy"/>
+                                <RadioButton Classes="filter" GroupName="TweakCategory" Content="Performance"
+                                             Command="{Binding SetCategoryCommand}" CommandParameter="Performance"/>
+                                <RadioButton Classes="filter" GroupName="TweakCategory" Content="Improve"
+                                             Command="{Binding SetCategoryCommand}" CommandParameter="Improve"/>
+                            </WrapPanel>
+                        </Grid>
+
+                        <ScrollViewer Grid.Row="2">
+                            <StackPanel Margin="32,0,32,16">
+                                <ItemsControl ItemsSource="{Binding TweakGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TweakGroup">
+                                            <StackPanel IsVisible="{Binding IsVisible}">
+                                                <TextBlock Classes="groupTitle" Text="{Binding Title}"/>
+                                                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource TweakRow}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="No tweaks match your search." Opacity="0.55" HorizontalAlignment="Center"
+                                           Margin="0,48" IsVisible="{Binding HasNoTweakResults}"/>
+                            </StackPanel>
                         </ScrollViewer>
+
+                        <Border Grid.Row="3" Padding="32,12" BorderThickness="0,1,0,0" BorderBrush="#22808080">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" FontSize="13"
+                                               IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    <WrapPanel ItemSpacing="4">
+                                        <TextBlock FontSize="12.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="78">
+                                            <Run Text="{Binding SelectedTweakCount}"/><Run Text=" selected"/>
+                                        </TextBlock>
+                                        <Button Classes="Basic link" Content="Select all" Command="{Binding SelectTweaksCommand}" CommandParameter="All"/>
+                                        <Button Classes="Basic link" Content="Safe only" Command="{Binding SelectTweaksCommand}" CommandParameter="Safe"/>
+                                        <Button Classes="Basic link" Content="Clear" Command="{Binding SelectTweaksCommand}" CommandParameter="None"/>
+                                    </WrapPanel>
+                                    <ProgressBar IsIndeterminate="True" Width="180" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                                 IsVisible="{Binding IsBusy}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                                    <Button Content="Revert" Classes="Basic action" Command="{Binding RevertWithConfirmationCommand}" ToolTip.Tip="Revert the ticked tweaks, or every applied tweak if none are ticked"/>
+                                    <Button Content="Apply selected" Classes="Flat action" Command="{Binding ApplyWithConfirmationCommand}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Grid>
+                    </DockPanel>
                 </suki:SukiSideMenuItem.PageContent>
             </suki:SukiSideMenuItem>
 
-            <suki:SukiSideMenuItem Header="Privacy">
-                <suki:SukiSideMenuItem.Icon>
-                    <TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="16"/>
-                </suki:SukiSideMenuItem.Icon>
-                <suki:SukiSideMenuItem.PageContent>
-                    <Grid RowDefinitions="Auto,*">
-                        <TextBlock Grid.Row="0" Text="Privacy &amp; Telemetry" FontSize="22" FontWeight="DemiBold" Margin="30,25,30,10"/>
-                        <ScrollViewer Grid.Row="1">
-                            <ItemsControl ItemsSource="{Binding PrivacyTweaks}" Margin="20,0,20,20">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <StaticResource ResourceKey="TweakTemplate"/>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Grid>
-                </suki:SukiSideMenuItem.PageContent>
-            </suki:SukiSideMenuItem>
-
-            <suki:SukiSideMenuItem Header="Performance">
-                <suki:SukiSideMenuItem.Icon>
-                    <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="16"/>
-                </suki:SukiSideMenuItem.Icon>
-                <suki:SukiSideMenuItem.PageContent>
-                    <Grid RowDefinitions="Auto,*">
-                        <TextBlock Grid.Row="0" Text="Performance Tuning" FontSize="22" FontWeight="DemiBold" Margin="30,25,30,10"/>
-                        <ScrollViewer Grid.Row="1">
-                            <ItemsControl ItemsSource="{Binding PerformanceTweaks}" Margin="20,0,20,20">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <StaticResource ResourceKey="TweakTemplate"/>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Grid>
-                </suki:SukiSideMenuItem.PageContent>
-            </suki:SukiSideMenuItem>
-
+            <!-- ============================== DEBLOAT ============================== -->
             <suki:SukiSideMenuItem Header="Debloat">
-    <suki:SukiSideMenuItem.Icon>
-        <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>
-    </suki:SukiSideMenuItem.Icon>
-    <suki:SukiSideMenuItem.PageContent>
-        <Grid RowDefinitions="Auto,*">
-            <TextBlock Grid.Row="0" Text="Debloat" FontSize="22" FontWeight="DemiBold" Margin="30,25,30,10"/>
-            <ScrollViewer Grid.Row="1">
-                <StackPanel Margin="20,0,20,20" Spacing="20">
+                <suki:SukiSideMenuItem.Icon>
+                    <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="20" Height="20" LineHeight="20" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </suki:SukiSideMenuItem.Icon>
+                <suki:SukiSideMenuItem.PageContent>
+                    <DockPanel>
+                    <views:UpdateBanner DockPanel.Dock="Top"/>
+                    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-                    <TextBlock Text="Microsoft Apps" FontSize="15" FontWeight="SemiBold" Margin="8,0"/>
-                    <ItemsControl ItemsSource="{Binding MicrosoftApps}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <StaticResource ResourceKey="AppTemplate"/>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        <Grid Grid.Row="0" Margin="32,28,32,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*" MinWidth="140" MaxWidth="280"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Classes="pageTitle" Text="Debloat"/>
+                                <TextBlock Classes="pageSubtitle" IsVisible="{Binding !IsScanningApps}">
+                                    <Run Text="{Binding InstalledAppCount}"/><Run Text=" of "/><Run Text="{Binding TotalAppCount}"/><Run Text=" known apps installed"/>
+                                </TextBlock>
+                                <TextBlock Classes="pageSubtitle" Text="Scanning installed apps..." IsVisible="{Binding IsScanningApps}"/>
+                            </StackPanel>
+                            <TextBox Grid.Column="2" VerticalAlignment="Center"
+                                     Text="{Binding SearchText}" PlaceholderText="Search"/>
+                        </Grid>
 
-                    <TextBlock Text="AI Features" FontSize="15" FontWeight="SemiBold" Margin="8,0"/>
-                    <ItemsControl ItemsSource="{Binding AIApps}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <StaticResource ResourceKey="AppTemplate"/>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        <Grid Grid.Row="1" Margin="32,0,32,10" ColumnDefinitions="*,Auto">
+                            <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsScanningApps}"
+                                         Width="220" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Grid>
 
-                    <TextBlock Text="Games" FontSize="15" FontWeight="SemiBold" Margin="8,0"/>
-                    <ItemsControl ItemsSource="{Binding GameApps}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <StaticResource ResourceKey="AppTemplate"/>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        <ScrollViewer Grid.Row="2" IsEnabled="{Binding !IsScanningApps}">
+                            <StackPanel Margin="32,0,32,16">
+                                <ItemsControl ItemsSource="{Binding AppGroups}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AppGroup">
+                                            <StackPanel IsVisible="{Binding IsVisible}">
+                                                <TextBlock Classes="groupTitle" Text="{Binding Title}"/>
+                                                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource AppRow}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="No apps match your search." Opacity="0.55" HorizontalAlignment="Center"
+                                           Margin="0,48" IsVisible="{Binding HasNoAppResults}"/>
+                            </StackPanel>
+                        </ScrollViewer>
 
-                    <TextBlock Text="Third Party" FontSize="15" FontWeight="SemiBold" Margin="8,0"/>
-                    <ItemsControl ItemsSource="{Binding ThirdPartyApps}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <StaticResource ResourceKey="AppTemplate"/>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                        <Border Grid.Row="3" Padding="32,12" BorderThickness="0,1,0,0" BorderBrush="#22808080">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel VerticalAlignment="Center" Spacing="2">
+                                    <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" FontSize="13"
+                                               IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    <WrapPanel ItemSpacing="4">
+                                        <TextBlock FontSize="12.5" Opacity="0.65" VerticalAlignment="Center" MinWidth="78">
+                                            <Run Text="{Binding SelectedAppCount}"/><Run Text=" selected"/>
+                                        </TextBlock>
+                                        <Button Classes="Basic link" Content="Select all" Command="{Binding SelectAppsCommand}" CommandParameter="All"/>
+                                        
+                                        <Button Classes="Basic link" Content="Clear" Command="{Binding SelectAppsCommand}" CommandParameter="None"/>
+                                    </WrapPanel>
+                                    <ProgressBar IsIndeterminate="True" Width="180" HorizontalAlignment="Left" Margin="0,4,0,0"
+                                                 IsVisible="{Binding IsBusy}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                                    <Button Content="Restore" Classes="Basic action" Command="{Binding ReinstallAppsWithConfirmationCommand}"/>
+                                    <Button Content="Remove selected" Classes="Flat action" Command="{Binding RemoveAppsWithConfirmationCommand}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    </DockPanel>
+                </suki:SukiSideMenuItem.PageContent>
+            </suki:SukiSideMenuItem>
 
-                </StackPanel>
-            </ScrollViewer>
-        </Grid>
-    </suki:SukiSideMenuItem.PageContent>
-</suki:SukiSideMenuItem>
-
+            <!-- ============================== SETTINGS ============================== -->
             <suki:SukiSideMenuItem Header="Settings">
                 <suki:SukiSideMenuItem.Icon>
-                    <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>
+                    <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="20" Height="20" LineHeight="20" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </suki:SukiSideMenuItem.Icon>
                 <suki:SukiSideMenuItem.PageContent>
+                    <DockPanel>
+                    <views:UpdateBanner DockPanel.Dock="Top"/>
                     <ScrollViewer>
-                        <StackPanel Margin="30,25" Spacing="16" MaxWidth="480" HorizontalAlignment="Left">
-                            <TextBlock Text="Appearance" FontSize="22" FontWeight="DemiBold"/>
-                            <suki:GlassCard>
-                                <StackPanel Spacing="12">
-                                    <TextBlock Text="Theme" FontWeight="SemiBold"/>
-                                    <ToggleSwitch IsChecked="{Binding Settings.IsDarkMode}"
-                                                 OnContent="Dark" OffContent="Light"/>                                  
-                                </StackPanel>
+                        <StackPanel Margin="32,28,32,24" Spacing="12" MaxWidth="560" HorizontalAlignment="Left">
+                            <TextBlock Classes="pageTitle" Text="Settings" Margin="0,0,0,6"/>
+
+                            <suki:GlassCard Padding="18,14">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="rowName" Text="Dark theme"/>
+                                        <TextBlock Classes="rowDescription" Text="Switch between the dark and light look."/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding Settings.IsDarkMode}" OnContent="" OffContent=""/>
+                                </Grid>
                             </suki:GlassCard>
-                            <suki:GlassCard>
-                                <StackPanel Spacing="12">
-                                    <TextBlock Text="Background Style" FontWeight="SemiBold"/>
-                                    <TextBlock Text="Only visible in dark mode." FontSize="10" Opacity="0.4"/>
+
+                            <suki:GlassCard Padding="18,14">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="rowName" Text="Animated background"/>
+                                        <TextBlock Classes="rowDescription" Text="Looks nice, but keeps the GPU busy. Off by default."/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding Settings.AnimatedBackground}" OnContent="" OffContent=""/>
+                                </Grid>
+                            </suki:GlassCard>
+
+                            <suki:GlassCard Padding="18,14">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="rowName" Text="Create a restore point first"/>
+                                        <TextBlock Classes="rowDescription" Text="Makes a Windows restore point before applying or reverting tweaks (needs administrator)."/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding Settings.CreateRestorePoint}" OnContent="" OffContent=""/>
+                                </Grid>
+                            </suki:GlassCard>
+
+                            <suki:GlassCard Padding="18,14">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="rowName" Text="Check for updates"/>
+                                        <TextBlock Classes="rowDescription" Text="Looks for a new ReWindows release on GitHub when the app starts and offers to install it."/>
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1" IsChecked="{Binding Settings.CheckForUpdates}" OnContent="" OffContent=""/>
+                                </Grid>
+                            </suki:GlassCard>
+
+                            <suki:GlassCard Padding="18,14">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="rowName" Text="Background style"/>
+                                        <TextBlock Classes="rowDescription" Text="Dark mode only. Picking one switches to dark."/>
+                                    </StackPanel>
                                     <WrapPanel Orientation="Horizontal">
-                                        <Button Content="Gradient"     Classes="Flat" Margin="0,0,6,6" Click="Background_OnClick" Tag="Gradient"/>
-                                        <Button Content="Bubble"       Classes="Flat" Margin="0,0,6,6" Click="Background_OnClick" Tag="Bubble"/>
-                                        <Button Content="Flat"         Classes="Flat" Margin="0,0,6,6" Click="Background_OnClick" Tag="Flat"/>
-                                        <Button Content="GradientSoft" Classes="Flat" Margin="0,0,6,6" Click="Background_OnClick" Tag="GradientSoft"/>
+                                        <Button Content="Gradient"     Classes="Flat" Margin="0,0,8,8" Click="Background_OnClick" Tag="Gradient"/>
+                                        <Button Content="Bubble"       Classes="Flat" Margin="0,0,8,8" Click="Background_OnClick" Tag="Bubble"/>
+                                        <Button Content="Flat"         Classes="Flat" Margin="0,0,8,8" Click="Background_OnClick" Tag="Flat"/>
+                                        <Button Content="Soft gradient" Classes="Flat" Margin="0,0,8,8" Click="Background_OnClick" Tag="GradientSoft"/>
                                     </WrapPanel>
                                 </StackPanel>
                             </suki:GlassCard>
-                            <TextBlock Text="ReWindows v0.1.3"                                     
-                                       FontSize="10" Opacity="0.3"
-                                       HorizontalAlignment="Left"
-                                       Margin="4,8,0,0"/>
+
+                            <TextBlock Text="ReWindows v0.1.3" FontSize="12" Opacity="0.4" Margin="4,8,0,0"/>
                         </StackPanel>
                     </ScrollViewer>
+                    </DockPanel>
                 </suki:SukiSideMenuItem.PageContent>
             </suki:SukiSideMenuItem>
 
         </suki:SukiSideMenu.Items>
 
         <suki:SukiSideMenu.FooterContent>
-            <StackPanel Margin="12" Spacing="8">
-                <TextBlock Text="Not running as Administrator"
-                           FontSize="10" Opacity="0.4"
-                           HorizontalAlignment="Center"
-                           IsVisible="{Binding !IsAdmin}"/>
-                <Button Content="Apply Optimizations"
-                        Command="{Binding ApplyWithConfirmationCommand}"
-                        Classes="Accent"
-                        HorizontalAlignment="Stretch"
-                        IsVisible="{Binding IsOnTweaksPage}"/>
-                <Button Content="Revert Applied Tweaks"
-                        Command="{Binding RevertWithConfirmationCommand}"
-                        Classes="Flat"
-                        HorizontalAlignment="Stretch"
-                        IsVisible="{Binding IsOnTweaksPage}"/>
-                <Button Content="Remove Selected Apps"
-                        Command="{Binding RemoveAppsWithConfirmationCommand}"
-                        Classes="Accent"
-                        HorizontalAlignment="Stretch"
-                        IsVisible="{Binding IsOnDebloatPage}"/>
-                <Button Content="Restore Selected Apps"
-                        Command="{Binding ReinstallAppsWithConfirmationCommand}"
-                        Classes="Flat"
-                        HorizontalAlignment="Stretch"
-                        IsVisible="{Binding IsOnDebloatPage}"/>
+            <StackPanel Margin="14,8,14,0" Spacing="8">
+                <Border Classes="chip" HorizontalAlignment="Center" Background="{StaticResource AppliedBg}" IsVisible="{Binding IsAdmin}">
+                    <TextBlock Text="Administrator" Foreground="{StaticResource AppliedFg}"/>
+                </Border>
+                <Button Content="Restart as admin" Classes="Flat" Height="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Command="{Binding RestartAsAdminCommand}" IsVisible="{Binding !IsAdmin}"
+                        ToolTip.Tip="Most tweaks need administrator rights"/>
             </StackPanel>
         </suki:SukiSideMenu.FooterContent>
 
@@ -275,5 +417,4 @@
     <Design.DataContext>
         <vm:MainWindowViewModel/>
     </Design.DataContext>
-
 </suki:SukiWindow>
