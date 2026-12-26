@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 
 namespace ReWindows
 {
@@ -84,29 +86,76 @@ namespace ReWindows
 
         public static CommandResult SetHibernation(bool enabled)
         {
-            var result = RunProcess("powercfg.exe", enabled ? "/hibernate on" : "/hibernate off");
+            var result = RunPowerCfg(enabled ? "/hibernate on" : "/hibernate off");
             if (!result.Success)
                 throw new InvalidOperationException(result.CombinedOutput.Trim() is { Length: > 0 } msg ? msg : "powercfg failed.");
             return result;
         }
 
-        private const string UltimatePlanGuid = "e9a42b02-d5df-448d-aa00-03f14749eb61";
+        // Windows' built-in Ultimate Performance template and the app-managed duplicate have different GUIDs.
+        private const string UltimatePlanTemplateGuid = "e9a42b02-d5df-448d-aa00-03f14749eb61";
+        private const string UltimatePlanGuid = "dd5c693d-27fa-47d4-8bcd-e42171826b39";
         private const string BalancedPlanGuid = "381b4222-f694-41f0-9685-ff5bb260df2e";
 
-        public static bool IsUltimatePlanActive() =>
-            RunProcess("powercfg.exe", "/getactivescheme", 10000).StandardOutput.Contains(UltimatePlanGuid, StringComparison.OrdinalIgnoreCase);
+        public static bool IsUltimatePlanActive()
+        {
+            var result = RunPowerCfg("/getactivescheme", 10000);
+            return result.Success &&
+                (result.StandardOutput.Contains(UltimatePlanGuid, StringComparison.OrdinalIgnoreCase) ||
+                 result.StandardOutput.Contains(UltimatePlanTemplateGuid, StringComparison.OrdinalIgnoreCase));
+        }
 
         /// <summary>Switches between the hidden Ultimate Performance plan and Balanced. Throws on failure.</summary>
         public static void SetUltimatePlan(bool ultimate)
         {
+            string schemeGuid = BalancedPlanGuid;
+
             if (ultimate)
             {
-                // Creating a scheme with its own GUID is a no-op error if it already exists, so ignore that result.
-                RunProcess("powercfg.exe", $"-duplicatescheme {UltimatePlanGuid} {UltimatePlanGuid}", 10000);
+                var schemes = RunPowerCfg("/list", 10000);
+                if (!schemes.Success)
+                    throw PowercfgFailure("Could not list power plans.", schemes);
+
+                // Prefer the app-managed copy. Also accept the template GUID for compatibility with
+                // installations where an earlier version or the user already exposed that scheme.
+                if (schemes.StandardOutput.Contains(UltimatePlanGuid, StringComparison.OrdinalIgnoreCase))
+                {
+                    schemeGuid = UltimatePlanGuid;
+                }
+                else if (schemes.StandardOutput.Contains(UltimatePlanTemplateGuid, StringComparison.OrdinalIgnoreCase))
+                {
+                    schemeGuid = UltimatePlanTemplateGuid;
+                }
+                else
+                {
+                    var duplicate = RunPowerCfg(
+                        $"/duplicatescheme {UltimatePlanTemplateGuid} {UltimatePlanGuid}",
+                        10000);
+                    if (!duplicate.Success)
+                        throw PowercfgFailure("Could not create the Ultimate Performance power plan.", duplicate);
+
+                    var updatedSchemes = RunPowerCfg("/list", 10000);
+                    if (!updatedSchemes.Success ||
+                        !updatedSchemes.StandardOutput.Contains(UltimatePlanGuid, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw PowercfgFailure("The Ultimate Performance power plan was not found after creation.", updatedSchemes);
+                    }
+
+                    schemeGuid = UltimatePlanGuid;
+                }
             }
-            var result = RunProcess("powercfg.exe", $"/setactive {(ultimate ? UltimatePlanGuid : BalancedPlanGuid)}", 10000);
+
+            var result = RunPowerCfg($"/setactive {schemeGuid}", 10000);
             if (!result.Success)
-                throw new InvalidOperationException(result.CombinedOutput.Trim() is { Length: > 0 } msg ? msg : "powercfg failed.");
+                throw PowercfgFailure($"Could not activate power plan {schemeGuid}.", result);
+        }
+
+        private static InvalidOperationException PowercfgFailure(string action, CommandResult result)
+        {
+            string output = result.CombinedOutput.Trim();
+            return new InvalidOperationException(string.IsNullOrWhiteSpace(output)
+                ? $"{action} (exit code {result.ExitCode})."
+                : $"{action}{Environment.NewLine}{output}");
         }
 
         /// <summary>
@@ -168,7 +217,19 @@ namespace ReWindows
             return string.Join("\n", lines).Trim();
         }
 
-        private static CommandResult RunProcess(string fileName, string arguments, int timeoutMs = 30000)
+                // powercfg.exe writes redirected console text using the Windows OEM code page.
+        // Decode it explicitly so localized errors remain readable instead of being interpreted as UTF-8.
+        private static CommandResult RunPowerCfg(string arguments, int timeoutMs = 30000)
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            Encoding encoding = Encoding.GetEncoding((int)GetOEMCP());
+            return RunProcess("powercfg.exe", arguments, timeoutMs, encoding);
+        }
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetOEMCP();
+
+private static CommandResult RunProcess(string fileName, string arguments, int timeoutMs = 30000, Encoding? outputEncoding = null)
         {
             try
             {
@@ -181,6 +242,12 @@ namespace ReWindows
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
+
+                if (outputEncoding is not null)
+                {
+                    startInfo.StandardOutputEncoding = outputEncoding;
+                    startInfo.StandardErrorEncoding = outputEncoding;
+                }
 
                 using var process = Process.Start(startInfo);
                 if (process is null)
