@@ -24,7 +24,7 @@ At a glance, compared with 0.1.2:
 
 ### Fixed
 - Changing the theme colour no longer opens a small extra panel that only fills the window after you switch tabs.
-- Reverting now puts Windows back the way it was. Tweaks that set a Group Policy value used to write a fake default on revert, which left Settings showing "Some of these settings are managed by your organization". They now remove the value instead.
+- Reverting Group Policy tweaks now removes policy values instead of writing fake defaults, which could leave Settings showing "Some of these settings are managed by your organization". Registry tweaks still restore their declared defaults rather than a snapshot of each user's previous custom values.
 - **Disable Widgets** was changing the Chat button setting instead of the Widgets one.
 - **Disable Explorer Auto Discovery** wiped your saved folder views without turning auto discovery off. It now does what it says.
 - **Remove Explorer Home & Gallery** had its keys in the wrong place and could report itself as applied when it was not. Rewritten, and revert restores Home exactly as Windows ships it.
