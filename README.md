@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Take your Windows install back.</b><br/>
-  A fast, portable tweak and debloat tool built with <a href="https://avaloniaui.net/">Avalonia</a> and <a href="https://github.com/kikipoulet/SukiUI">SukiUI</a>. 82 tweaks, 37 removable apps, a restore point before every change, and a one-click revert for all of it. No telemetry, no installer, no nonsense.
+  A fast, portable tweak and debloat tool built with <a href="https://avaloniaui.net/">Avalonia</a> and <a href="https://github.com/kikipoulet/SukiUI">SukiUI</a>. 82 tweaks, 37 removable apps, a restore point before every change, and individual or bulk revert actions. No telemetry, no installer, no nonsense.
 </p>
 
 <p align="center">
@@ -38,7 +38,7 @@ This is the biggest release so far, and close to a new app. If you used 0.1.2, t
 - **37 removable apps, up from 19**, with restore through winget (and ReWindows installs winget for you if it is missing).
 - **A verified restore point before every change**, with Retry and Apply anyway if Windows refuses.
 - **A built-in updater** with a banner, checksum verification and **Restart now**.
-- **Dozens of fixes**, mostly around reverting: undoing a tweak now puts Windows back exactly as it was.
+- **Dozens of fixes**, including more accurate revert behavior for policy tweaks. Registry tweaks currently revert to their configured Windows defaults; they do not capture every value that was present before the tweak was applied.
 
 Full details are in the [changelog](CHANGELOG.md).
 
@@ -49,7 +49,7 @@ Full details are in the [changelog](CHANGELOG.md).
 - **82 registry & power tweaks** across four groups: **Debloat** (23), **Privacy** (17), **Performance** (19), and **Improve** (23)
 - **App Debloat** — uninstall 37 preinstalled Microsoft, AI, Xbox, and promoted third-party apps, and reinstall them through `winget` (ReWindows can install winget for you if it is missing)
 - **Live state checks** — scans your current registry and AppX state off the UI thread after the window opens; nothing changes until you confirm
-- **Individual or bulk revert** — revert ticked tweaks, or leave everything unchecked to revert all applied tweaks
+- **Individual or bulk revert** — revert ticked tweaks, or leave everything unchecked to revert all applied tweaks. Registry values are restored to the defaults declared by each tweak, not to a snapshot of their previous custom values.
 - **Restore point before changes** — automatically creates and verifies a Windows System Restore point before applying or reverting tweaks (when elevated; turns System Restore on for `C:` if it was off; can be toggled off in Settings)
 - **Built-in update check** — checks the latest GitHub release on startup, verifies the SHA-256 digest GitHub publishes for `ReWindows.exe`, and installs it when you click **Restart now** or on the next launch (can be toggled off in Settings)
 - **Themes & persistence** — dark/light mode, background style, restore point, and update preferences persist in `%AppData%\ReWindows\settings.json`
